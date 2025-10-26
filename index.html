@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobo's Math Frenzy</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #6B73FF 0%, #000DFF 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            padding: 32px;
+            max-width: 1000px;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a1a1a;
+            margin-bottom: 24px;
+            font-size: 2.5em;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .timer {
+            font-size: 1.75em;
+            font-weight: 600;
+            color: #6B73FF;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer.warning {
+            color: #FF4757;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .score {
+            font-size: 1.25em;
+            color: #1a1a1a;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .settings {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .settings label {
+            font-weight: 500;
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .settings input {
+            width: 48px;
+            padding: 6px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.95em;
+        }
+
+        .settings input:focus {
+            outline: none;
+            border-color: #6B73FF;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1em;
+            font-weight: 600;
+            color: white;
+            background: #6B73FF;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            letter-spacing: 0.3px;
+        }
+
+        button:hover:not(:disabled) {
+            background: #5563FF;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(107, 115, 255, 0.3);
+        }
+
+        button:disabled {
+            background: #d0d0d0;
+            cursor: not-allowed;
+        }
+
+        .game-area {
+            flex: 1;
+            display: none;
+            overflow: auto;
+        }
+
+        .game-area.active {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 3px;
+        }
+
+        td {
+            padding: 0;
+            text-align: center;
+            background: white;
+            border: 1px solid #e0e0e0;
+            position: relative;
+            aspect-ratio: 1;
+            min-width: 45px;
+            min-height: 45px;
+        }
+
+        td:first-child, tr:first-child td {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #1a1a1a;
+            font-size: 0.95em;
+            padding: 8px;
+        }
+
+        td:first-child {
+            background: #6B73FF;
+            color: white;
+        }
+
+        tr:first-child td {
+            background: #6B73FF;
+            color: white;
+        }
+
+        td:first-child:first-child {
+            background: #5563FF;
+            font-size: 1.1em;
+            font-weight: 700;
+        }
+
+        input.answer {
+            width: 100%;
+            height: 100%;
+            min-height: 45px;
+            border: none;
+            text-align: center;
+            font-size: 1em;
+            font-weight: 500;
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+
+        input.answer:focus {
+            outline: none;
+            background: #f0f4ff;
+            box-shadow: inset 0 0 0 2px #6B73FF;
+        }
+
+        input.answer.correct {
+            background: #d4f4dd;
+            color: #00a650;
+            font-weight: 600;
+        }
+
+        input.answer.incorrect {
+            background: #ffe0e0;
+            color: #d00;
+            animation: shake 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        /* Remove number spinners */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .success-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .success-modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            padding: 48px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            animation: slideUp 0.4s ease;
+            max-width: 90%;
+        }
+
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .trophy {
+            font-size: 5em;
+            margin-bottom: 16px;
+        }
+
+        .success-title {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #6B73FF, #00D4FF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 16px 0;
+            font-weight: 700;
+        }
+
+        .success-stats {
+            font-size: 1.2em;
+            color: #666;
+            margin: 20px 0;
+            line-height: 1.6;
+        }
+
+        .stars {
+            font-size: 2em;
+            margin: 16px 0;
+        }
+
+        /* Collapsible instructions */
+        .instructions-wrapper {
+            margin-top: auto;
+            padding-top: 24px;
+        }
+
+        .instructions {
+            background: #f8f9fa;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .instructions-header {
+            padding: 16px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            background: #f0f2f5;
+        }
+
+        .instructions-header:hover {
+            background: #e8ebef;
+        }
+
+        .instructions-header h3 {
+            color: #1a1a1a;
+            font-size: 1em;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .chevron {
+            transition: transform 0.3s ease;
+            color: #666;
+        }
+
+        .instructions.open .chevron {
+            transform: rotate(180deg);
+        }
+
+        .instructions-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .instructions.open .instructions-content {
+            max-height: 300px;
+        }
+
+        .instructions ul {
+            padding: 0 20px 16px 20px;
+            margin: 0;
+            list-style-position: inside;
+            color: #666;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin: 4px 0;
+            font-size: 0.95em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .control-group {
+                justify-content: center;
+            }
+            
+            td {
+                min-width: 35px;
+                min-height: 35px;
+            }
+            
+            input.answer {
+                min-height: 35px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Jobo's Math Frenzy 🚀</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <div class="timer" id="timeDisplay">5:00</div>
+            </div>
+            
+            <div class="control-group">
+                <div class="settings">
+                    <label>Range:</label>
+                    <input type="number" id="minRange" value="2" min="1" max="20">
+                    <span style="color: #999;">–</span>
+                    <input type="number" id="maxRange" value="12" min="2" max="20">
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <div class="score">
+                    <span id="scoreDisplay">0/100</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <button id="startBtn" onclick="startGame()">Start Game</button>
+                <button id="checkBtn" onclick="checkAnswers()" disabled>Check Answers</button>
+            </div>
+        </div>
+
+        <div id="gameArea" class="game-area">
+            <table id="multiplicationTable"></table>
+        </div>
+
+        <div class="instructions-wrapper">
+            <div class="instructions" id="instructions">
+                <div class="instructions-header" onclick="toggleInstructions()">
+                    <h3>How to Play</h3>
+                    <span class="chevron">▼</span>
+                </div>
+                <div class="instructions-content">
+                    <ul>
+                        <li>Set your number range (default: 2-12)</li>
+                        <li>Click "Start Game" to begin the 5-minute timer</li>
+                        <li>Fill in all 100 multiplication answers (10×10 grid)</li>
+                        <li>Press Enter or Tab to move between cells</li>
+                        <li>Click "Check Answers" when done</li>
+                        <li>Get all 100 correct for a special reward! 🏆</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="successModal" class="success-modal">
+        <div class="modal-content">
+            <div class="trophy">🏆</div>
+            <div class="success-title">AMAZING!</div>
+            <div class="stars">⭐⭐⭐⭐⭐</div>
+            <div class="success-stats">
+                <p id="finalScore">Perfect Score: 100/100!</p>
+                <p id="finalTime">Time: 0:00</p>
+            </div>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        let timerInterval;
+        let startTime;
+        let totalCells = 100;
+        let correctAnswers = 0;
+        let gameActive = false;
+        let answers = {};
+
+        function toggleInstructions() {
+            const instructions = document.getElementById('instructions');
+            instructions.classList.toggle('open');
+        }
+
+        function getRandomNumbers(min, max, count) {
+            const numbers = [];
+            const range = [];
+            
+            for (let i = min; i <= max; i++) {
+                range.push(i);
+            }
+            
+            // If we need more numbers than available, repeat some
+            while (numbers.length < count) {
+                if (range.length === 0) {
+                    // Refill range if we've used all numbers
+                    for (let i = min; i <= max; i++) {
+                        range.push(i);
+                    }
+                }
+                const randomIndex = Math.floor(Math.random() * range.length);
+                numbers.push(range[randomIndex]);
+                range.splice(randomIndex, 1);
+            }
+            
+            return numbers;
+        }
+
+        function createTable() {
+            const table = document.getElementById('multiplicationTable');
+            const min = parseInt(document.getElementById('minRange').value);
+            const max = parseInt(document.getElementById('maxRange').value);
+            
+            // Get 10 random numbers for rows and columns
+            const rowNumbers = getRandomNumbers(min, max, 10);
+            const colNumbers = getRandomNumbers(min, max, 10);
+            
+            // Shuffle arrays for more randomness
+            rowNumbers.sort(() => Math.random() - 0.5);
+            colNumbers.sort(() => Math.random() - 0.5);
+            
+            // Clear previous table
+            table.innerHTML = '';
+            answers = {};
+            
+            // Create header row
+            const headerRow = table.insertRow();
+            const cornerCell = headerRow.insertCell();
+            cornerCell.innerHTML = '×';
+            
+            colNumbers.forEach(num => {
+                const cell = headerRow.insertCell();
+                cell.innerHTML = num;
+            });
+            
+            // Create data rows
+            rowNumbers.forEach((rowNum, rowIndex) => {
+                const row = table.insertRow();
+                const rowHeader = row.insertCell();
+                rowHeader.innerHTML = rowNum;
+                
+                colNumbers.forEach((colNum, colIndex) => {
+                    const cell = row.insertCell();
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.className = 'answer';
+                    input.id = `cell_${rowIndex}_${colIndex}`;
+                    input.autocomplete = 'off';
+                    
+                    // Store correct answer
+                    answers[`cell_${rowIndex}_${colIndex}`] = rowNum * colNum;
+                    
+                    // Add enter key and tab navigation
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const nextInput = getNextInput(rowIndex, colIndex);
+                            if (nextInput) {
+                                nextInput.focus();
+                            } else if (gameActive) {
+                                checkAnswers();
+                            }
+                        }
+                    });
+                    
+                    cell.appendChild(input);
+                });
+            });
+        }
+
+        function getNextInput(row, col) {
+            // Try next column
+            let nextInput = document.getElementById(`cell_${row}_${col + 1}`);
+            if (nextInput) return nextInput;
+            
+            // Try first column of next row
+            nextInput = document.getElementById(`cell_${row + 1}_0`);
+            if (nextInput) return nextInput;
+            
+            return null;
+        }
+
+        function startGame() {
+            // Reset everything
+            correctAnswers = 0;
+            gameActive = true;
+            
+            // Disable settings and start button
+            document.getElementById('minRange').disabled = true;
+            document.getElementById('maxRange').disabled = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('checkBtn').disabled = false;
+            
+            // Create table
+            createTable();
+            
+            // Show game area
+            document.getElementById('gameArea').classList.add('active');
+            
+            // Start timer
+            startTime = Date.now();
+            updateTimer();
+            timerInterval = setInterval(updateTimer, 100);
+            
+            // Focus first input
+            document.getElementById('cell_0_0')?.focus();
+            
+            // Close instructions if open
+            document.getElementById('instructions').classList.remove('open');
+        }
+
+        function updateTimer() {
+            const elapsed = Date.now() - startTime;
+            const totalTime = 5 * 60 * 1000; // 5 minutes in milliseconds
+            const remaining = Math.max(0, totalTime - elapsed);
+            
+            const minutes = Math.floor(remaining / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000);
+            
+            const timeDisplay = document.getElementById('timeDisplay');
+            timeDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Warning when less than 30 seconds
+            if (remaining < 30000) {
+                timeDisplay.classList.add('warning');
+            }
+            
+            // Time's up
+            if (remaining === 0) {
+                clearInterval(timerInterval);
+                if (gameActive) {
+                    checkAnswers();
+                }
+            }
+        }
+
+        function checkAnswers() {
+            if (!gameActive) return;
+            
+            gameActive = false;
+            clearInterval(timerInterval);
+            
+            let correct = 0;
+            let total = 0;
+            
+            // Check each answer
+            for (const [cellId, correctAnswer] of Object.entries(answers)) {
+                const input = document.getElementById(cellId);
+                const userAnswer = parseInt(input.value);
+                
+                total++;
+                
+                if (userAnswer === correctAnswer) {
+                    correct++;
+                    input.classList.remove('incorrect');
+                    input.classList.add('correct');
+                } else {
+                    input.classList.remove('correct');
+                    input.classList.add('incorrect');
+                    // Show correct answer as placeholder
+                    input.placeholder = correctAnswer;
+                }
+                
+                // Disable input
+                input.disabled = true;
+            }
+            
+            // Update score
+            correctAnswers = correct;
+            document.getElementById('scoreDisplay').textContent = `${correct}/${total}`;
+            
+            // Show success modal if perfect score
+            if (correct === total) {
+                setTimeout(showSuccess, 500);
+            }
+            
+            // Enable play again
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').textContent = 'Play Again';
+            document.getElementById('checkBtn').disabled = true;
+        }
+
+        function showSuccess() {
+            const elapsed = Date.now() - startTime;
+            const minutes = Math.floor(elapsed / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            
+            document.getElementById('finalScore').textContent = `Perfect Score: ${correctAnswers}/${totalCells}!`;
+            document.getElementById('finalTime').textContent = `Time: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            document.getElementById('successModal').classList.add('active');
+            
+            // Create confetti effect
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const colors = ['#6B73FF', '#00D4FF', '#FF6B9D', '#FFC75F', '#845EC2'];
+            const confettiCount = 150;
+            
+            for (let i = 0; i < confettiCount; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.style.position = 'fixed';
+                    confetti.style.width = '10px';
+                    confetti.style.height = '10px';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '-10px';
+                    confetti.style.opacity = '1';
+                    confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                    confetti.style.transition = 'all 3s ease-out';
+                    confetti.style.zIndex = '9999';
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => {
+                        confetti.style.top = '100%';
+                        confetti.style.opacity = '0';
+                        confetti.style.transform = `rotate(${Math.random() * 720}deg) translateX(${(Math.random() - 0.5) * 200}px)`;
+                    }, 10);
+                    
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 3000);
+                }, i * 15);
+            }
+        }
+
+        function resetGame() {
+            // Hide success modal
+            document.getElementById('successModal').classList.remove('active');
+            
+            // Reset UI
+            document.getElementById('minRange').disabled = false;
+            document.getElementById('maxRange').disabled = false;
+            document.getElementById('startBtn').textContent = 'Start Game';
+            document.getElementById('checkBtn').disabled = true;
+            document.getElementById('timeDisplay').textContent = '5:00';
+            document.getElementById('timeDisplay').classList.remove('warning');
+            document.getElementById('scoreDisplay').textContent = '0/100';
+            document.getElementById('gameArea').classList.remove('active');
+            
+            // Clear timer
+            clearInterval(timerInterval);
+        }
+
+        // Validate range inputs
+        document.getElementById('minRange').addEventListener('change', (e) => {
+            const min = parseInt(e.target.value);
+            const max = parseInt(document.getElementById('maxRange').value);
+            if (min > max) {
+                document.getElementById('maxRange').value = min;
+            }
+        });
+
+        document.getElementById('maxRange').addEventListener('change', (e) => {
+            const max = parseInt(e.target.value);
+            const min = parseInt(document.getElementById('minRange').value);
+            if (max < min) {
+                document.getElementById('minRange').value = max;
+            }
+        });
+    </script>
+</body>
+</html>
